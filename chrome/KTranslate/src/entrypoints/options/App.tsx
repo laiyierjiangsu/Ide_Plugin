@@ -1,6 +1,16 @@
 import { useEffect, useState } from 'preact/hooks';
-import { getProviderConfig, setProviderConfig } from '@/lib/config';
+import {
+  getProviderConfig,
+  getVocabSyncFileConfig,
+  setProviderConfig,
+  setVocabSyncFileConfig,
+} from '@/lib/config';
 import { createProvider, ProviderError } from '@/lib/provider';
+import {
+  clearVocabSyncFileHandle,
+  pickVocabSyncFile,
+  saveVocabSyncFileHandle,
+} from '@/lib/vocab-sync-file';
 
 type Check = { kind: 'idle' | 'ok' | 'err'; message: string };
 
@@ -12,6 +22,8 @@ export function App() {
   const [savedMsg, setSavedMsg] = useState('');
   const [check, setCheck] = useState<Check>({ kind: 'idle', message: '' });
   const [checking, setChecking] = useState(false);
+  const [vocabFileName, setVocabFileName] = useState('');
+  const [fileMsg, setFileMsg] = useState<Check>({ kind: 'idle', message: '' });
 
   useEffect(() => {
     getProviderConfig().then((c) => {
@@ -19,6 +31,7 @@ export function App() {
       setApiKey(c.apiKey);
       setModel(c.model);
     });
+    getVocabSyncFileConfig().then((c) => setVocabFileName(c?.fileName ?? ''));
   }, []);
 
   const baseUrlInvalid = touched && !baseUrl.trim();
@@ -33,6 +46,31 @@ export function App() {
     await setProviderConfig({ baseUrl: baseUrl.trim(), apiKey: apiKey.trim(), model: model.trim() });
     setSavedMsg('已保存');
     setTimeout(() => setSavedMsg(''), 1500);
+  }
+
+  async function chooseVocabFile() {
+    setFileMsg({ kind: 'idle', message: '' });
+    try {
+      const handle = await pickVocabSyncFile();
+      await saveVocabSyncFileHandle(handle);
+      await setVocabSyncFileConfig({ fileName: handle.name });
+      setVocabFileName(handle.name);
+      setFileMsg({ kind: 'ok', message: '已绑定同步文件。' });
+    } catch (e) {
+      const msg = e instanceof DOMException && e.name === 'AbortError'
+        ? ''
+        : (e as Error).message;
+      if (msg) {
+        setFileMsg({ kind: 'err', message: msg });
+      }
+    }
+  }
+
+  async function clearVocabFile() {
+    await clearVocabSyncFileHandle();
+    await setVocabSyncFileConfig(null);
+    setVocabFileName('');
+    setFileMsg({ kind: 'ok', message: '已清除同步文件配置。' });
   }
 
   // Optional connectivity self-check: a tiny translation round-trip.
@@ -114,6 +152,22 @@ export function App() {
         {savedMsg && <span class="status ok">{savedMsg}</span>}
         {check.kind === 'ok' && <span class="status ok">{check.message}</span>}
         {check.kind === 'err' && <span class="status err">{check.message}</span>}
+      </div>
+
+      <div class="field">
+        <label>生词本同步 Markdown</label>
+        <div class="file-row">
+          <input type="text" value={vocabFileName || '未选择文件'} readOnly />
+          <button class="ghost-btn" onClick={chooseVocabFile}>
+            选择文件
+          </button>
+          <button class="ghost-btn" disabled={!vocabFileName} onClick={clearVocabFile}>
+            清除
+          </button>
+        </div>
+        <div class="hint">选择一个 .md 文件。之后在生词本页面点击“同步到 Markdown”手动覆盖写入。</div>
+        {fileMsg.kind === 'ok' && <div class="status ok">{fileMsg.message}</div>}
+        {fileMsg.kind === 'err' && <div class="status err">{fileMsg.message}</div>}
       </div>
 
       <div class="note">

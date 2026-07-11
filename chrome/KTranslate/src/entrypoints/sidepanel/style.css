@@ -196,6 +196,12 @@ textarea {
   margin-top: 10px;
 }
 
+.success {
+  color: #2ea043;
+  font-size: 13px;
+  margin-top: 10px;
+}
+
 .muted {
   color: var(--muted);
 }

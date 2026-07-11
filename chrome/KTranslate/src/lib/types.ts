@@ -13,6 +13,12 @@ export interface ProviderConfig {
   model: string;
 }
 
+// Metadata for the optional markdown sync target. The real file handle is
+// persisted in IndexedDB because chrome.storage.local cannot hold it.
+export interface VocabSyncFileConfig {
+  fileName: string;
+}
+
 // A single saved vocabulary entry.
 export interface VocabEntry {
   // Normalized word/phrase acts as the dedupe key (see vocab.ts).

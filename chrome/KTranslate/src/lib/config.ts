@@ -1,5 +1,5 @@
 import { storage } from 'wxt/utils/storage';
-import type { ProviderConfig } from './types';
+import type { ProviderConfig, VocabSyncFileConfig } from './types';
 
 // Provider config is stored in chrome.storage.local. API key never leaves the
 // device except in requests to the user-configured baseUrl.
@@ -16,6 +16,10 @@ const providerItem = storage.defineItem<ProviderConfig>('local:providerConfig', 
 // Whether selected text on a page is translated automatically.
 const autoTranslateItem = storage.defineItem<boolean>('local:autoTranslate', {
   fallback: true,
+});
+
+const vocabSyncFileItem = storage.defineItem<VocabSyncFileConfig | null>('local:vocabSyncFile', {
+  fallback: null,
 });
 
 // Last text selected on a page. Written by the content script and watched by
@@ -60,6 +64,18 @@ export async function setAutoTranslate(value: boolean): Promise<void> {
 
 export function watchAutoTranslate(cb: (value: boolean) => void): () => void {
   return autoTranslateItem.watch(cb);
+}
+
+export async function getVocabSyncFileConfig(): Promise<VocabSyncFileConfig | null> {
+  return vocabSyncFileItem.getValue();
+}
+
+export async function setVocabSyncFileConfig(config: VocabSyncFileConfig | null): Promise<void> {
+  await vocabSyncFileItem.setValue(config);
+}
+
+export function watchVocabSyncFileConfig(cb: (config: VocabSyncFileConfig | null) => void): () => void {
+  return vocabSyncFileItem.watch(cb);
 }
 
 function isLocalEndpoint(baseUrl: string): boolean {

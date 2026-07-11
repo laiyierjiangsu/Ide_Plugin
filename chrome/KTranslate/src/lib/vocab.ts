@@ -17,7 +17,6 @@ export interface VocabRepository {
   add(entry: VocabEntry): Promise<void>;
   remove(word: string): Promise<void>;
   clear(): Promise<void>;
-  exportMarkdown(): Promise<string>;
   watch(cb: (entries: VocabEntry[]) => void): () => void;
 }
 
@@ -51,24 +50,20 @@ export class LocalVocabRepository implements VocabRepository {
     await vocabItem.setValue([]);
   }
 
-  async exportMarkdown(): Promise<string> {
-    const entries = await this.list();
-    if (entries.length === 0) {
-      return '';
-    }
-    const lines = ['# KTranslate 生词本', '', '| 生词 | 译文 | 上下文 |', '| --- | --- | --- |'];
-    for (const e of entries) {
-      const ctx = (e.context ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ');
-      const word = e.word.replace(/\|/g, '\\|');
-      const tr = e.translation.replace(/\|/g, '\\|').replace(/\n/g, ' ');
-      lines.push(`| ${word} | ${tr} | ${ctx} |`);
-    }
-    return lines.join('\n');
-  }
-
   watch(cb: (entries: VocabEntry[]) => void): () => void {
     return vocabItem.watch(cb);
   }
 }
 
 export const vocabRepository: VocabRepository = new LocalVocabRepository();
+
+export function renderVocabMarkdown(entries: VocabEntry[]): string {
+  const lines = ['# KTranslate 生词本', '', '| 生词 | 译文 | 上下文 |', '| --- | --- | --- |'];
+  for (const e of [...entries].sort((a, b) => b.createdAt - a.createdAt)) {
+    const ctx = (e.context ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ');
+    const word = e.word.replace(/\|/g, '\\|');
+    const tr = e.translation.replace(/\|/g, '\\|').replace(/\n/g, ' ');
+    lines.push(`| ${word} | ${tr} | ${ctx} |`);
+  }
+  return lines.join('\n');
+}

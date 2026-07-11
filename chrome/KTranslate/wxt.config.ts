@@ -1,13 +1,18 @@
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'wxt';
 import preact from '@preact/preset-vite';
+
+const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as {
+  version: string;
+};
 
 // WXT configuration for KTranslate.
 // Target: Chromium (Chrome/Edge) only, Manifest V3, side panel based.
 export default defineConfig({
   srcDir: 'src',
-  // Use a non-hidden output dir so it's selectable in the OS file picker
-  // when loading the unpacked extension. Build output: dist/chrome-mv3/.
-  outDir: 'dist',
+  // Build output example: dist/ktranslate-1.1.0/.
+  outDir: `dist/ktranslate-${pkg.version}`,
+  outDirTemplate: '',
   vite: () => ({
     plugins: [preact()],
   }),

@@ -84,6 +84,16 @@ input.invalid {
   margin-top: 8px;
 }
 
+.file-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.file-row input {
+  flex: 1;
+}
+
 .primary-btn {
   background: var(--accent);
   color: var(--accent-fg);
