@@ -4,6 +4,7 @@ import { ProviderError } from '@/lib/provider';
 import type { Direction, ResolvedDirection } from '@/lib/types';
 import { speak, isSpeechSupported } from '@/lib/tts';
 import { vocabRepository } from '@/lib/vocab';
+import { isEnglishWord, lookupEnglishWord, type EnglishWordMetadata } from '@/lib/english-dictionary';
 
 // A selection pushed from the page. `ts` changes on every selection so the
 // same text can be re-translated.
@@ -40,8 +41,11 @@ export function TranslateView(props: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
+  const [sourceMetadata, setSourceMetadata] = useState<EnglishWordMetadata | null | undefined>(null);
+  const [translationMetadata, setTranslationMetadata] = useState<EnglishWordMetadata | null | undefined>(null);
 
   const abortRef = useRef<AbortController | null>(null);
+  const lookupIdRef = useRef(0);
 
   async function run(text: string, dir: Direction) {
     abortRef.current?.abort();
@@ -52,6 +56,8 @@ export function TranslateView(props: Props) {
     setSaved(false);
     setTranslated('');
     setResolved(null);
+    setSourceMetadata(isEnglishWord(text) ? undefined : null);
+    setTranslationMetadata(null);
     setSourceText(text.trim());
     setLoading(true);
 
@@ -68,6 +74,16 @@ export function TranslateView(props: Props) {
       );
       setTranslated(result.text);
       setResolved(result.resolved);
+      setTranslationMetadata(isEnglishWord(result.text) ? undefined : null);
+      const lookupId = ++lookupIdRef.current;
+      void Promise.all([
+        lookupEnglishWord(text.trim(), controller.signal),
+        lookupEnglishWord(result.text, controller.signal),
+      ]).then(([source, translation]) => {
+        if (lookupId !== lookupIdRef.current || controller.signal.aborted) return;
+        setSourceMetadata(source);
+        setTranslationMetadata(translation);
+      });
     } catch (e) {
       if (controller.signal.aborted) return;
       if (e instanceof SkippedError) {
@@ -122,6 +138,18 @@ export function TranslateView(props: Props) {
   const labels = dirLabels(direction);
   const speechOk = isSpeechSupported();
 
+  function renderWordMetadata(word: string, metadata: EnglishWordMetadata | null | undefined) {
+    if (!isEnglishWord(word)) return null;
+    return (
+      <div class="word-metadata">
+        {metadata?.phonetic && <span>音标 {metadata.phonetic}</span>}
+        {metadata?.partsOfSpeech.length ? <span>词性 {metadata.partsOfSpeech.join('、')}</span> : null}
+        {metadata === undefined && <span class="muted">正在查询音标和词性…</span>}
+        {metadata === null && <span class="muted">暂未找到音标和词性</span>}
+      </div>
+    );
+  }
+
   return (
     <div>
       <div class="dir-bar">
@@ -154,6 +182,7 @@ export function TranslateView(props: Props) {
         <div class="card">
           <div class="label">原文</div>
           <div class="text">{sourceText}</div>
+          {renderWordMetadata(sourceText, sourceMetadata)}
           {speechOk && resolved && (
             <div class="toolbar">
               <button class="icon-btn" title="朗读原文" onClick={() => speak(sourceText, resolved.source)}>
@@ -168,6 +197,7 @@ export function TranslateView(props: Props) {
         <div class="card">
           <div class="label">译文</div>
           <div class="text">{translated}</div>
+          {renderWordMetadata(translated, translationMetadata)}
           {resolved && (
             <div class="toolbar">
               {speechOk && (

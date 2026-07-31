@@ -184,6 +184,21 @@ textarea {
   line-height: 1.5;
 }
 
+.version {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.word-metadata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
 .toolbar {
   display: flex;
   gap: 6px;

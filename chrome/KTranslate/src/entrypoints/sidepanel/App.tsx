@@ -14,6 +14,7 @@ export function App() {
   const [tab, setTab] = useState<Tab>('translate');
   const [autoTranslate, setAuto] = useState(true);
   const [incoming, setIncoming] = useState<IncomingText | null>(null);
+  const version = browser.runtime.getManifest().version;
 
   // Keep a live port to the background so it can detect open/close (toggle)
   // and ask us to close ourselves.
@@ -76,7 +77,7 @@ export function App() {
   return (
     <div class="app">
       <header class="header">
-        <h1>KTranslate</h1>
+        <h1>KTranslate <span class="version">v{version}</span></h1>
         <div class="row">
           <button class="icon-btn" title="设置" onClick={() => browser.runtime.openOptionsPage()}>
             ⚙︎
